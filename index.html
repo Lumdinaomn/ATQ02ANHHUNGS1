@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chuyển hệ số + Phép toán nhị phân + IEEE 754</title>
+  <style>
+    :root{
+      --bg:#f4f7fb; --card:#ffffff; --line:#d8e0ef; --text:#152033; --muted:#5d6b82; --accent:#2b5fd9;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);padding:20px}
+    .wrap{max-width:1100px;margin:0 auto}
+    .hero,.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 24px rgba(10,35,80,.06)}
+    .hero{padding:22px 24px;margin-bottom:18px}
+    .hero h1{margin:0 0 8px;font-size:28px}
+    .hero p{margin:0;color:var(--muted);line-height:1.6}
+    .grid{display:grid;grid-template-columns:1fr;gap:18px}
+    .card{padding:18px}
+    h2{margin:0 0 14px;font-size:22px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+    @media (max-width:800px){.row,.row3{grid-template-columns:1fr}}
+    label{display:block;font-weight:700;margin:10px 0 6px}
+    input,select,button,textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid #cfd8ea;font-size:15px}
+    input,select,textarea{background:#fff}
+    button{background:var(--accent);color:#fff;border:none;font-weight:700;cursor:pointer}
+    button:hover{filter:brightness(.96)}
+    .result{background:#f8fbff;border:1px solid #d7e6ff;border-radius:14px;padding:14px;margin-top:14px}
+    .out{font-family:Consolas,monospace;font-size:16px}
+    .solution{white-space:pre-wrap;line-height:1.75;background:#fcfcfe;border:1px solid #e4e8f2;border-radius:14px;padding:16px;margin-top:14px}
+    .muted{color:var(--muted)}
+    .small{font-size:13px;color:var(--muted)}
+    .badge{display:inline-block;background:#eef4ff;color:#2350bc;border:1px solid #cfe0ff;border-radius:999px;padding:5px 10px;font-size:13px;margin-bottom:8px}
+    .eq{font-family:Consolas,monospace}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="badge">Trình bày theo mẫu bài giải</div>
+    <h1>Chuyển hệ số • Phép toán nhị phân • IEEE 754</h1>
+    <p>Đã chỉnh phần lời giải để ra đúng kiểu trình bày như mẫu: có các bước chia liên tiếp, nhân liên tiếp, gộp bit, câu <b>Lấy từ dưới lên trên</b> và chỉ số nhỏ ở dưới như 45<sub>10</sub>, 101101<sub>2</sub>.</p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1) Đổi hệ số</h2>
+      <div class="row">
+        <div>
+          <label>Hệ đầu vào</label>
+          <select id="baseIn">
+            <option value="2">2</option>
+            <option value="8">8</option>
+            <option value="10" selected>10</option>
+            <option value="16">16</option>
+          </select>
+        </div>
+        <div>
+          <label>Số cần đổi</label>
+          <input id="numberInput" placeholder="Ví dụ: 45 ; 137.8 ; 101101.101 ; 17B.E" />
+        </div>
+      </div>
+      <button onclick="solveConvert()">Giải và trình bày</button>
+      <div class="result">
+        <div>Hệ 2: <span class="out" id="out2"></span></div>
+        <div>Hệ 8: <span class="out" id="out8"></span></div>
+        <div>Hệ 10: <span class="out" id="out10"></span></div>
+        <div>Hệ 16: <span class="out" id="out16"></span></div>
+      </div>
+      <div class="solution" id="convertSolution">Lời giải sẽ hiện ở đây.</div>
+    </div>
+
+    <div class="card">
+      <h2>2) Cộng / trừ / nhân / chia số nhị phân</h2>
+      <div class="row3">
+        <div>
+          <label>Số thứ nhất</label>
+          <input id="binA" placeholder="Ví dụ: 1011.01" />
+        </div>
+        <div>
+          <label>Phép toán</label>
+          <select id="binOp">
+            <option value="+">Cộng (+)</option>
+            <option value="-">Trừ (-)</option>
+            <option value="*">Nhân (×)</option>
+            <option value="/">Chia (÷)</option>
+          </select>
+        </div>
+        <div>
+          <label>Số thứ hai</label>
+          <input id="binB" placeholder="Ví dụ: 10.1" />
+        </div>
+      </div>
+      <button onclick="solveBinaryCalc()">Tính và trình bày</button>
+      <div class="result">
+        <div>Kết quả hệ 2: <span class="out" id="binRes2"></span></div>
+        <div>Kết quả hệ 10: <span class="out" id="binRes10"></span></div>
+      </div>
+      <div class="solution" id="binarySolution">Lời giải sẽ hiện ở đây.</div>
+    </div>
+
+    <div class="card">
+      <h2>3) IEEE 754</h2>
+      <label>Nhập số thực</label>
+      <input id="floatInput" placeholder="Ví dụ: 10.75 hoặc -5.275" />
+      <button onclick="solveIEEE()">Chuyển IEEE 754</button>
+      <div class="result">
+        <div>32-bit: <span class="out" id="ieee32"></span></div>
+        <div>16-bit: <span class="out" id="ieee16"></span></div>
+        <div class="small">16-bit ở đây là half precision: 1 bit dấu, 5 bit số mũ, 10 bit mantissa.</div>
+      </div>
+      <div class="solution" id="ieeeSolution">Lời giải sẽ hiện ở đây.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DIGITS = '0123456789ABCDEF';
+function val(ch){ return DIGITS.indexOf(ch.toUpperCase()); }
+function digit(v){ return DIGITS[v]; }
+function formatNum(n){
+  if (!Number.isFinite(n)) return String(n);
+  let s = Number(n).toFixed(12).replace(/0+$/,'').replace(/\.$/,'');
+  if (s === '-0') s = '0';
+  return s;
+}
+function isValidForBase(str, base){
+  const p = {
+    2:/^-?[01]+(\.[01]+)?$/,
+    8:/^-?[0-7]+(\.[0-7]+)?$/,
+    10:/^-?\d+(\.\d+)?$/,
+    16:/^-?[0-9A-Fa-f]+(\.[0-9A-Fa-f]+)?$/
+  };
+  return p[base].test(str.trim());
+}
+function parseBaseToDecimal(str, base){
+  let neg = str.startsWith('-');
+  if (neg) str = str.slice(1);
+  const [ip, fp=''] = str.toUpperCase().split('.');
+  let n = 0;
+  for (let i=0;i<ip.length;i++) n = n*base + val(ip[i]);
+  let frac = 0;
+  for (let i=0;i<fp.length;i++) frac += val(fp[i])/Math.pow(base,i+1);
+  return neg ? -(n+frac) : (n+frac);
+}
+function intDivSteps(n, base){
+  if (n===0) return ['0/' + base + ' = 0 dư 0'];
+  const arr=[]; let x=n;
+  while(x>0){ arr.push(`${x}/${base} = ${Math.floor(x/base)} dư ${x%base}`); x=Math.floor(x/base); }
+  return arr;
+}
+function fracMulSteps(frac, base, limit=16){
+  const arr=[]; let x=frac;
+  for(let i=0;i<limit && x>1e-12;i++){
+    const y=x*base, d=Math.floor(y+1e-12);
+    arr.push(`${formatNum(x)} × ${base} = ${formatNum(y)} => lấy ${digit(d)}`);
+    x=y-d;
+  }
+  return arr;
+}
+function decToBase(num, base, fracLimit=16){
+  const sign = num<0?'-':'';
+  num=Math.abs(num);
+  const ip=Math.floor(num); let fp=num-ip;
+  let intStr = ip===0 ? '0' : '';
+  let x=ip;
+  while(x>0){ intStr = digit(x%base)+intStr; x=Math.floor(x/base); }
+  if(fp<1e-12) return sign+intStr;
+  let fracStr='';
+  for(let i=0;i<fracLimit && fp>1e-12;i++){
+    fp*=base;
+    let d=Math.floor(fp+1e-12);
+    fracStr += digit(d);
+    fp -= d;
+  }
+  return sign+intStr+'.'+fracStr.replace(/0+$/,'');
+}
+function padLeft(str, size, ch='0'){ while(str.length<size) str=ch+str; return str; }
+function padRight(str, size, ch='0'){ while(str.length<size) str=str+ch; return str; }
+function binaryToOct(bin){
+  let [ip, fp='']=bin.split('.');
+  ip = padLeft(ip, Math.ceil(ip.length/3)*3, '0');
+  fp = fp ? padRight(fp, Math.ceil(fp.length/3)*3, '0') : '';
+  let a=[]; for(let i=0;i<ip.length;i+=3) a.push(parseInt(ip.slice(i,i+3),2).toString(8));
+  let b=[]; for(let i=0;i<fp.length;i+=3) b.push(parseInt(fp.slice(i,i+3),2).toString(8));
+  let left=a.join('').replace(/^0+(?=\d)/,''); if(!left) left='0';
+  let right=b.join('').replace(/0+$/,'');
+  return right ? `${left}.${right}` : left;
+}
+function binaryToHex(bin){
+  let [ip, fp='']=bin.split('.');
+  ip = padLeft(ip, Math.ceil(ip.length/4)*4, '0');
+  fp = fp ? padRight(fp, Math.ceil(fp.length/4)*4, '0') : '';
+  let a=[]; for(let i=0;i<ip.length;i+=4) a.push(parseInt(ip.slice(i,i+4),2).toString(16).toUpperCase());
+  let b=[]; for(let i=0;i<fp.length;i+=4) b.push(parseInt(fp.slice(i,i+4),2).toString(16).toUpperCase());
+  let left=a.join('').replace(/^0+(?=\d|[A-F])/,''); if(!left) left='0';
+  let right=b.join('').replace(/0+$/,'');
+  return right ? `${left}.${right}` : left;
+}
+function hexDigitToBin(ch){ return padLeft(val(ch).toString(2),4,'0'); }
+function octDigitToBin(ch){ return padLeft(parseInt(ch,8).toString(2),3,'0'); }
+function sub(base){ return `<sub>${base}</sub>`; }
+function withBase(n,b){ return `${n}${sub(b)}`; }
+function solveConvert(){
+  const base = Number(document.getElementById('baseIn').value);
+  const raw = document.getElementById('numberInput').value.trim();
+  if(!raw){ alert('Vui lòng nhập số cần đổi'); return; }
+  if(!isValidForBase(raw, base)){ alert('Số không hợp lệ cho hệ '+base); return; }
+
+  const dec = parseBaseToDecimal(raw, base);
+  let b2='', b8='', b10='', b16='';
+  if(base===2){ b2=raw.toUpperCase(); b8=binaryToOct(b2.replace(/^-/,'')); b16=binaryToHex(b2.replace(/^-/,'')); if(raw.startsWith('-')){b8='-'+b8;b16='-'+b16;} b10=formatNum(dec); }
+  else if(base===8){ b10=formatNum(dec); b2=decToBase(dec,2,16); b8=raw.toUpperCase(); b16=decToBase(dec,16,16).toUpperCase(); }
+  else if(base===10){ b10=formatNum(dec); b2=decToBase(dec,2,16); b8=decToBase(dec,8,16); b16=decToBase(dec,16,16).toUpperCase(); }
+  else { b10=formatNum(dec); b2=decToBase(dec,2,16); b8=decToBase(dec,8,16); b16=raw.toUpperCase(); }
+
+  document.getElementById('out2').innerHTML = withBase(b2,2);
+  document.getElementById('out8').innerHTML = withBase(b8,8);
+  document.getElementById('out10').innerHTML = withBase(b10,10);
+  document.getElementById('out16').innerHTML = withBase(b16,16);
+
+  const lines=[];
+  const U = raw.toUpperCase();
+
+  if(base===10){
+    const num = Number(U);
+    const abs = Math.abs(num);
+    const [ipRaw, fpRaw=''] = formatNum(abs).split('.');
+    const intPart = Number(ipRaw);
+    const fracPart = fpRaw ? Number('0.'+fpRaw) : 0;
+
+    lines.push(`Đề bài: Chuyển ${withBase(U,10)} sang hệ nhị phân 2, bát phân 8, thập lục phân 16.`);
+    lines.push('');
+    lines.push(`${withBase(U,10)} => hệ nhị phân`);
+    lines.push(`Phần nguyên:`);
+    lines.push(intDivSteps(intPart,2).join('\n'));
+    lines.push(`Lấy từ dưới lên trên: ${withBase(intPart,10)} = ${withBase(decToBase(intPart,2),2)}`);
+    if(fracPart>0){
+      lines.push('');
+      lines.push(`Phần thập phân:`);
+      lines.push(fracMulSteps(fracPart,2,12).join('\n'));
+      lines.push(`=> ${withBase(fracPart,10)} = ${withBase('0.'+b2.split('.')[1],2)}`);
+      lines.push('');
+      lines.push(`Vậy: ${withBase(U,10)} = ${withBase(b2,2)}`);
+    }
+    lines.push('');
+    lines.push(`${withBase(U,10)} => sang hệ bát phân`);
+    lines.push(`Từ nhị phân: ${withBase(b2,2)}`);
+    let [bi, bf=''] = b2.replace('-','').split('.');
+    const gi = padLeft(bi, Math.ceil(bi.length/3)*3, '0').match(/.{1,3}/g) || [];
+    const gf = bf ? padRight(bf, Math.ceil(bf.length/3)*3, '0').match(/.{1,3}/g) || [] : [];
+    lines.push(`Gộp 3 bit phần nguyên từ phải sang trái: ${gi.join(' | ')}`);
+    if(gf.length) lines.push(`Gộp 3 bit phần thập phân từ trái sang phải: ${gf.join(' | ')}`);
+    gi.forEach(g=>lines.push(`${g} = ${parseInt(g,2)}`));
+    gf.forEach(g=>lines.push(`${g} = ${parseInt(g,2)}`));
+    lines.push(`=> ${withBase(U,10)} = ${withBase(b8,8)}`);
+    lines.push('');
+    lines.push(`${withBase(U,10)} => hệ thập lục phân`);
+    lines.push(`Từ nhị phân: ${withBase(b2,2)}`);
+    const hi = padLeft(bi, Math.ceil(bi.length/4)*4, '0').match(/.{1,4}/g) || [];
+    const hf = bf ? padRight(bf, Math.ceil(bf.length/4)*4, '0').match(/.{1,4}/g) || [] : [];
+    lines.push(`Gộp 4 bit phần nguyên từ phải sang trái: ${hi.join(' | ')}`);
+    if(hf.length) lines.push(`Gộp 4 bit phần thập phân từ trái sang phải: ${hf.join(' | ')}`);
+    hi.forEach(g=>{ let d=parseInt(g,2); lines.push(`${g} = ${d}${d>=10?' = '+digit(d):''}`); });
+    hf.forEach(g=>{ let d=parseInt(g,2); lines.push(`${g} = ${d}${d>=10?' = '+digit(d):''}`); });
+    lines.push(`=> ${withBase(U,10)} = ${withBase(b16,16)}`);
+  }
+  else if(base===2){
+    const x = U.replace('-','');
+    const sign = U.startsWith('-') ? '-' : '';
+    const [ip, fp=''] = x.split('.');
+    lines.push(`Đề bài: Chuyển ${withBase(U,2)} sang hệ thập phân 10, bát phân 8, thập lục phân 16.`);
+    lines.push('');
+    lines.push(`${withBase(U,2)} => hệ thập phân`);
+    let terms=[];
+    for(let i=0;i<ip.length;i++) terms.push(`${ip[i]}×2${sup(ip.length-1-i)}`);
+    for(let i=0;i<fp.length;i++) terms.push(`${fp[i]}×2${sup(-(i+1))}`);
+    lines.push(`${withBase(U,2)} = ${terms.join(' + ')}`);
+    let vals=[];
+    for(let i=0;i<ip.length;i++) vals.push(String(Number(ip[i])*Math.pow(2,ip.length-1-i)));
+    for(let i=0;i<fp.length;i++) vals.push(formatNum(Number(fp[i])*Math.pow(2,-(i+1))));
+    lines.push(`= ${vals.join(' + ')} = ${withBase(sign + formatNum(Math.abs(dec)),10)}`);
+    lines.push('');
+    lines.push(`${withBase(U,2)} => hệ bát phân`);
+    const gi = padLeft(ip, Math.ceil(ip.length/3)*3, '0').match(/.{1,3}/g) || [];
+    const gf = fp ? padRight(fp, Math.ceil(fp.length/3)*3, '0').match(/.{1,3}/g) || [] : [];
+    lines.push(`Gộp phần nguyên: ${gi.join(' | ')}`);
+    if(gf.length) lines.push(`Gộp phần thập phân: ${gf.join(' | ')}`);
+    gi.forEach(g=>lines.push(`${g} = ${parseInt(g,2)}`));
+    gf.forEach(g=>lines.push(`${g} = ${parseInt(g,2)}`));
+    lines.push(`=> ${withBase(U,2)} = ${withBase(sign + binaryToOct(x),8)}`);
+    lines.push('');
+    lines.push(`${withBase(U,2)} => hệ thập lục phân`);
+    const hi = padLeft(ip, Math.ceil(ip.length/4)*4, '0').match(/.{1,4}/g) || [];
+    const hf = fp ? padRight(fp, Math.ceil(fp.length/4)*4, '0').match(/.{1,4}/g) || [] : [];
+    lines.push(`Gộp phần nguyên: ${hi.join(' | ')}`);
+    if(hf.length) lines.push(`Gộp phần thập phân: ${hf.join(' | ')}`);
+    hi.forEach(g=>{ let d=parseInt(g,2); lines.push(`${g} = ${d}${d>=10?' = '+digit(d):''}`); });
+    hf.forEach(g=>{ let d=parseInt(g,2); lines.push(`${g} = ${d}${d>=10?' = '+digit(d):''}`); });
+    lines.push(`=> ${withBase(U,2)} = ${withBase(sign + binaryToHex(x),16)}`);
+  }
+  else if(base===16){
+    const x = U.replace('-','');
+    const sign = U.startsWith('-') ? '-' : '';
+    const [ip, fp=''] = x.split('.');
+    const binInt = ip.split('').map(hexDigitToBin).join('');
+    const binFrac = fp.split('').map(hexDigitToBin).join('');
+    let trimmedInt = binInt.replace(/^0+(?=\d)/,''); if(!trimmedInt) trimmedInt='0';
+    let trimmedFrac = binFrac.replace(/0+$/,'');
+    const bin = sign + trimmedInt + (trimmedFrac?'.'+trimmedFrac:'');
+    lines.push(`Đề bài: Chuyển ${withBase(U,16)} sang hệ nhị phân 2, bát phân 8, thập phân 10.`);
+    lines.push('');
+    lines.push(`${withBase(U,16)} => hệ nhị phân`);
+    ip.split('').forEach(ch => lines.push(`${ch} = ${val(ch)} = ${hexDigitToBin(ch)}${sub(2)}`));
+    fp.split('').forEach(ch => lines.push(`${ch} = ${val(ch)} = ${hexDigitToBin(ch)}${sub(2)}`));
+    lines.push(`=> ${withBase(U,16)} = ${withBase((binInt + (binFrac?'.'+binFrac:'')),2)}`);
+    if(bin !== (binInt + (binFrac?'.'+binFrac:''))) lines.push(`Bỏ các số 0 không cần thiết: ${withBase(U,16)} = ${withBase(bin,2)}`);
+    lines.push('');
+    lines.push(`${withBase(U,16)} => hệ bát phân`);
+    lines.push(`Từ nhị phân: ${withBase(bin,2)}`);
+    let [bi, bf=''] = bin.replace('-','').split('.');
+    const gi = padLeft(bi, Math.ceil(bi.length/3)*3, '0').match(/.{1,3}/g) || [];
+    const gf = bf ? padRight(bf, Math.ceil(bf.length/3)*3, '0').match(/.{1,3}/g) || [] : [];
+    lines.push(`Gộp phần nguyên từ phải sang trái: ${gi.join(' | ')}`);
+    if(gf.length) lines.push(`Gộp phần thập phân từ trái sang phải: ${gf.join(' | ')}`);
+    gi.forEach(g=>lines.push(`${g} = ${parseInt(g,2)}`));
+    gf.forEach(g=>lines.push(`${g} = ${parseInt(g,2)}`));
+    lines.push(`=> ${withBase(U,16)} = ${withBase(sign + binaryToOct(bin.replace('-','')),8)}`);
+    lines.push('');
+    lines.push(`${withBase(U,16)} => hệ thập phân`);
+    let terms=[];
+    for(let i=0;i<ip.length;i++) terms.push(`${val(ip[i])}×16${sup(ip.length-1-i)}`);
+    for(let i=0;i<fp.length;i++) terms.push(`${val(fp[i])}×16${sup(-(i+1))}`);
+    lines.push(`${withBase(U,16)} = ${terms.join(' + ')}`);
+    let vals=[];
+    for(let i=0;i<ip.length;i++) vals.push(String(val(ip[i])*Math.pow(16,ip.length-1-i)));
+    for(let i=0;i<fp.length;i++) vals.push(formatNum(val(fp[i])*Math.pow(16,-(i+1))));
+    lines.push(`= ${vals.join(' + ')} = ${withBase(sign + formatNum(Math.abs(dec)),10)}`);
+  }
+  else {
+    const x = U.replace('-','');
+    const sign = U.startsWith('-') ? '-' : '';
+    const [ip, fp=''] = x.split('.');
+    const binInt = ip.split('').map(octDigitToBin).join('');
+    const binFrac = fp.split('').map(octDigitToBin).join('');
+    let trimmedInt = binInt.replace(/^0+(?=\d)/,''); if(!trimmedInt) trimmedInt='0';
+    let trimmedFrac = binFrac.replace(/0+$/,'');
+    const bin = sign + trimmedInt + (trimmedFrac?'.'+trimmedFrac:'');
+    lines.push(`Đề bài: Chuyển ${withBase(U,8)} sang hệ nhị phân 2, thập phân 10, thập lục phân 16.`);
+    lines.push('');
+    lines.push(`${withBase(U,8)} => hệ nhị phân`);
+    ip.split('').forEach(ch => lines.push(`${ch} = ${octDigitToBin(ch)}${sub(2)}`));
+    fp.split('').forEach(ch => lines.push(`${ch} = ${octDigitToBin(ch)}${sub(2)}`));
+    lines.push(`=> ${withBase(U,8)} = ${withBase((binInt + (binFrac?'.'+binFrac:'')),2)}`);
+    if(bin !== (binInt + (binFrac?'.'+binFrac:''))) lines.push(`Bỏ các số 0 không cần thiết: ${withBase(U,8)} = ${withBase(bin,2)}`);
+    lines.push('');
+    lines.push(`${withBase(U,8)} => hệ thập phân`);
+    let terms=[];
+    for(let i=0;i<ip.length;i++) terms.push(`${ip[i]}×8${sup(ip.length-1-i)}`);
+    for(let i=0;i<fp.length;i++) terms.push(`${fp[i]}×8${sup(-(i+1))}`);
+    lines.push(`${withBase(U,8)} = ${terms.join(' + ')}`);
+    let vals=[];
+    for(let i=0;i<ip.length;i++) vals.push(String(Number(ip[i])*Math.pow(8,ip.length-1-i)));
+    for(let i=0;i<fp.length;i++) vals.push(formatNum(Number(fp[i])*Math.pow(8,-(i+1))));
+    lines.push(`= ${vals.join(' + ')} = ${withBase(sign + formatNum(Math.abs(dec)),10)}`);
+    lines.push('');
+    lines.push(`${withBase(U,8)} => hệ thập lục phân`);
+    lines.push(`Từ nhị phân: ${withBase(bin,2)}`);
+    let [bi, bf=''] = bin.replace('-','').split('.');
+    const hi = padLeft(bi, Math.ceil(bi.length/4)*4, '0').match(/.{1,4}/g) || [];
+    const hf = bf ? padRight(bf, Math.ceil(bf.length/4)*4, '0').match(/.{1,4}/g) || [] : [];
+    lines.push(`Gộp phần nguyên từ phải sang trái: ${hi.join(' | ')}`);
+    if(hf.length) lines.push(`Gộp phần thập phân từ trái sang phải: ${hf.join(' | ')}`);
+    hi.forEach(g=>{ let d=parseInt(g,2); lines.push(`${g} = ${d}${d>=10?' = '+digit(d):''}`); });
+    hf.forEach(g=>{ let d=parseInt(g,2); lines.push(`${g} = ${d}${d>=10?' = '+digit(d):''}`); });
+    lines.push(`=> ${withBase(U,8)} = ${withBase(sign + binaryToHex(bin.replace('-','')),16)}`);
+  }
+
+  document.getElementById('convertSolution').innerHTML = lines.join('\n');
+}
+function sup(n){
+  const map={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+  return String(n).split('').map(c=>map[c]||c).join('');
+}
+function binaryToDecimal(str){ return parseBaseToDecimal(str,2); }
+function solveBinaryCalc(){
+  const a = document.getElementById('binA').value.trim();
+  const b = document.getElementById('binB').value.trim();
+  const op = document.getElementById('binOp').value;
+  if(!isValidForBase(a,2) || !isValidForBase(b,2)){ alert('Vui lòng nhập đúng số nhị phân.'); return; }
+  const da = binaryToDecimal(a), db = binaryToDecimal(b);
+  if(op==='/' && Math.abs(db)<1e-12){ alert('Không thể chia cho 0'); return; }
+  let res = op==='+' ? da+db : op==='-' ? da-db : op==='*' ? da*db : da/db;
+  let res2 = decToBase(res,2,16);
+  document.getElementById('binRes2').innerHTML = withBase(res2,2);
+  document.getElementById('binRes10').innerHTML = withBase(formatNum(res),10);
+  const lines=[];
+  lines.push(`Đề bài: Tính ${withBase(a,2)} ${op} ${withBase(b,2)}`);
+  lines.push('');
+  lines.push(`Đổi sang hệ thập phân:`);
+  lines.push(`${withBase(a,2)} = ${withBase(formatNum(da),10)}`);
+  lines.push(`${withBase(b,2)} = ${withBase(formatNum(db),10)}`);
+  lines.push('');
+  lines.push(`Thực hiện phép tính:`);
+  lines.push(`${formatNum(da)} ${op} ${formatNum(db)} = ${formatNum(res)}`);
+  lines.push('');
+  lines.push(`Đổi kết quả về hệ nhị phân:`);
+  const abs = Math.abs(res); const intPart = Math.floor(abs); const fracPart = abs-intPart;
+  lines.push(`Phần nguyên:`);
+  lines.push(intDivSteps(intPart,2).join('\n'));
+  if(intPart!==0) lines.push(`Lấy từ dưới lên trên: ${withBase(intPart,10)} = ${withBase(decToBase(intPart,2),2)}`);
+  if(fracPart>1e-12){
+    lines.push('');
+    lines.push('Phần thập phân:');
+    lines.push(fracMulSteps(fracPart,2,12).join('\n'));
+  }
+  lines.push('');
+  lines.push(`=> Kết quả: ${withBase(res2,2)} = ${withBase(formatNum(res),10)}`);
+  document.getElementById('binarySolution').innerHTML = lines.join('\n');
+}
+function float32Bits(value){
+  const f = new Float32Array(1); const u = new Uint32Array(f.buffer); f[0]=value; return u[0].toString(2).padStart(32,'0');
+}
+function float16Bits(val){
+  const floatView = new Float32Array(1);
+  const intView = new Uint32Array(floatView.buffer);
+  floatView[0] = val;
+  const x = intView[0];
+  let sign = (x >> 31) & 1;
+  let exp = ((x >> 23) & 0xff) - 127 + 15;
+  let mant = x & 0x7fffff;
+  if (exp <= 0) {
+    if (exp < -10) return (sign << 15).toString(2).padStart(16,'0');
+    mant = (mant | 0x800000) >> (1 - exp);
+    return ((sign << 15) | (mant >> 13)).toString(2).padStart(16,'0');
+  }
+  if (exp >= 31) return ((sign << 15) | (31 << 10)).toString(2).padStart(16,'0');
+  return ((sign << 15) | (exp << 10) | (mant >> 13)).toString(2).padStart(16,'0');
+}
+function solveIEEE(){
+  const s = document.getElementById('floatInput').value.trim();
+  if(s===''){ alert('Vui lòng nhập số thực'); return; }
+  const n = Number(s);
+  if(Number.isNaN(n)){ alert('Số không hợp lệ'); return; }
+  const b32 = float32Bits(n);
+  const b16 = float16Bits(n);
+  document.getElementById('ieee32').textContent = `${b32[0]} ${b32.slice(1,9)} ${b32.slice(9)}`;
+  document.getElementById('ieee16').textContent = `${b16[0]} ${b16.slice(1,6)} ${b16.slice(6)}`;
+  const abs = Math.abs(n);
+  const bin = decToBase(abs,2,20);
+  let normalized='0', exp=0;
+  if(abs!==0){
+    let [ip, fp=''] = bin.split('.');
+    if(ip !== '0'){
+      exp = ip.length - 1;
+      normalized = '1.' + ip.slice(1) + fp;
+    }else{
+      const i = fp.indexOf('1');
+      exp = -(i+1);
+      normalized = '1.' + fp.slice(i+1);
+    }
+  }
+  const mant = normalized.includes('.') ? normalized.split('.')[1] : '';
+  const exp32 = (exp + 127).toString(2).padStart(8,'0');
+  const exp16 = (exp + 15).toString(2).padStart(5,'0');
+  const mant32 = (mant + '0'.repeat(23)).slice(0,23);
+  const mant16 = (mant + '0'.repeat(10)).slice(0,10);
+  const lines=[];
+  lines.push(`Đề bài: Chuyển ${s} sang dạng dấu phẩy động IEEE 754.`);
+  lines.push('');
+  lines.push(`${Math.abs(n)}${sub(10)} => hệ nhị phân`);
+  const [ipRaw, fpRaw=''] = formatNum(abs).split('.');
+  lines.push(`${ipRaw} = ${decToBase(Number(ipRaw),2)}${sub(2)}`);
+  if(fpRaw){
+    lines.push(fracMulSteps(Number('0.'+fpRaw),2,10).join('\n'));
+  }
+  lines.push('');
+  lines.push(`=> ${Math.abs(n)} = ${bin}${sub(2)}`);
+  lines.push('');
+  lines.push(`Chuẩn hoá:`);
+  lines.push(`${bin} = ${normalized} × 2${sup(exp)}`);
+  lines.push('');
+  lines.push(`* IEEE 754 (32-bit)`);
+  lines.push(`- Dấu: ${n < 0 ? 1 : 0}`);
+  lines.push(`- Số mũ: ${exp} + 127 = ${exp + 127} = ${exp32}`);
+  lines.push(`- Mantissa: ${mant32}`);
+  lines.push(`=> ${b32[0]} ${b32.slice(1,9)} ${b32.slice(9)}`);
+  lines.push('');
+  lines.push(`* IEEE 754 (16-bit)`);
+  lines.push(`- Dấu: ${n < 0 ? 1 : 0}`);
+  lines.push(`- Số mũ: ${exp} + 15 = ${exp + 15} = ${exp16}`);
+  lines.push(`- Mantissa: ${mant16}`);
+  lines.push(`=> ${b16[0]} ${b16.slice(1,6)} ${b16.slice(6)}`);
+  document.getElementById('ieeeSolution').innerHTML = lines.join('\n');
+}
+</script>
+</body>
+</html>
